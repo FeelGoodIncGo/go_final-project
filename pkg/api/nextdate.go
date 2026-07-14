@@ -18,6 +18,7 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 	if repeat == "" {
 		return "", fmt.Errorf("некорректное правило повторения задачи")
 	}
+	now = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 
 	date, err := time.Parse(startPoint, dstart)
 	if err != nil {
@@ -48,7 +49,7 @@ func nextYearDate(now time.Time, date time.Time, rrule []string) (string, error)
 
 	for {
 		date = date.AddDate(1, 0, 0)
-		if isAfterNow(date, now) {
+		if !date.Before(now) {
 			return date.Format(startPoint), nil
 		}
 	}
@@ -70,7 +71,7 @@ func nextDayDate(now time.Time, date time.Time, rrule []string) (string, error) 
 
 	for {
 		date = date.AddDate(0, 0, days)
-		if isAfterNow(date, now) {
+		if !date.Before(now) {
 			return date.Format(startPoint), nil
 		}
 	}
@@ -88,6 +89,7 @@ func nextDateHandler(w http.ResponseWriter, r *http.Request) {
 
 	if nowStr == "" {
 		now = time.Now()
+		now = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	} else {
 		now, err = time.Parse(startPoint, nowStr)
 		if err != nil {
@@ -106,5 +108,5 @@ func nextDateHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]string{"next": next})
+	w.Write([]byte(next))
 }

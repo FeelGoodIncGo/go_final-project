@@ -54,8 +54,10 @@ func doneTaskHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{})
 		return
 	}
+	now := time.Now()
+	now = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 
-	next, err := NextDate(time.Now(), task.Date, task.Repeat)
+	next, err := NextDate(now, task.Date, task.Repeat)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "неправильная дата: ",
@@ -63,6 +65,15 @@ func doneTaskHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if next == now.Format(startPoint) {
+		next, err = NextDate(now.AddDate(0, 0, 1), task.Date, task.Repeat)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{
+				"error": "неправильная дата: ",
+			})
+			return
+		}
+	}
 	if err := store.UpdateDate(ctx, next, id); err != nil {
 		if errors.Is(err, db.ErrNoRows) {
 			writeJSON(w, http.StatusNotFound, map[string]string{
